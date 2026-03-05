@@ -83,6 +83,7 @@ namespace NPOI.XSSF.UserModel
 
         private Dictionary<string, XSSFTable> tables;
         private List<CellRangeAddress> arrayFormulas;
+        private List<int> arrayFormulasCells;
         private readonly XSSFDataValidationHelper dataValidationHelper;
         private XSSFDrawing drawing = null;
 
@@ -1477,7 +1478,18 @@ namespace NPOI.XSSF.UserModel
 
             if(f != null && f.t == ST_CellFormulaType.array && f.@ref != null)
             {
-                arrayFormulas.Add(CellRangeAddress.ValueOf(f.@ref));
+                if(cell.Address.FormatAsString() == f.@ref) {
+                    cell.FormulaCell = true;
+                }
+                var cellRangeAddress = CellRangeAddress.ValueOf(f.@ref); 
+                arrayFormulas.Add(cellRangeAddress);
+                for(int i = cellRangeAddress.FirstRow; i <= cellRangeAddress.LastRow; i++) {
+                    for(int j = cellRangeAddress.FirstColumn; j <= cellRangeAddress.LastColumn; j++)
+                    {
+                        int c = new CellReference(i, j).FormatAsString().GetHashCode();
+                        if(!arrayFormulasCells.Contains(c)) arrayFormulasCells.Add(c);
+                    }
+                }
             }
         }
 
@@ -1616,6 +1628,8 @@ namespace NPOI.XSSF.UserModel
 
         internal bool IsCellInArrayFormulaContext(XSSFCell cell)
         {
+            if(cell.FormulaCell) return true;
+            return arrayFormulasCells.Contains(cell.Address.FormatAsString().GetHashCode());
             foreach(CellRangeAddress range in arrayFormulas)
             {
                 if(range.IsInRange(cell.RowIndex, cell.ColumnIndex))
@@ -4602,6 +4616,7 @@ namespace NPOI.XSSF.UserModel
             tables = new Dictionary<string, XSSFTable>();
             sharedFormulas = new Dictionary<int, CT_CellFormula>();
             arrayFormulas = new List<CellRangeAddress>();
+            arrayFormulasCells = new List<int>();
             if(0 < worksheetParam.sheetData.SizeOfRowArray())
             {
                 foreach(CT_Row row in worksheetParam.sheetData.row)
