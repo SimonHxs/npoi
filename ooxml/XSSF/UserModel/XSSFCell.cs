@@ -440,13 +440,13 @@ namespace NPOI.XSSF.UserModel
                         }
                         break;
                     case CellType.Formula:
-                        CheckFormulaCachedValueType(CellType.String, GetBaseCellType(false));
+                        CheckFormulaCachedValueType(CellType.String, /*GetBaseCellType(false)*/ CachedFormulaResultType);
                         rt = new XSSFRichTextString(_cell.IsSetV() ? _cell.v : "");
                         break;
                     default:
                         throw TypeMismatch(CellType.String, cellType, false);
                 }
-                rt.SetStylesTableReference(_stylesSource);
+                // rt.SetStylesTableReference(_stylesSource);
                 return rt;
             }
         }
@@ -782,6 +782,8 @@ namespace NPOI.XSSF.UserModel
             }
             
         }
+
+        private CellType? ct;
         /// <summary>
         /// Return the cell type.  Tables in an array formula return
         /// <see cref="CellType.FORMULA" /> for all cells, even though the formula is only defined
@@ -794,15 +796,33 @@ namespace NPOI.XSSF.UserModel
         {
             get
             {
-
-                if (IsFormulaCell)
+                // if (IsFormulaCell)
+                // {
+                //     return CellType.Formula;
+                // }
+                //
+                // return GetBaseCellType(true);
+                if(!ct.HasValue) 
                 {
-                    return CellType.Formula;
+                    if (IsFormulaCell)
+                    {
+                        ct = CellType.Formula;
+                    } else {
+                        ct = GetBaseCellType(true);
+                    }
                 }
-
-                return GetBaseCellType(true);
+                return ct.Value;
             }
         }
+
+        private bool _formulaCell = false;
+        public bool FormulaCell
+        {
+            get => _formulaCell;
+            set {_formulaCell = value;}
+        }
+        
+        private CellType? cct;
         /// <summary>
         /// Only valid for formula cells
         /// </summary>
@@ -810,12 +830,21 @@ namespace NPOI.XSSF.UserModel
         {
             get
             {
-                if (!IsFormulaCell)
+                // if (!IsFormulaCell)
+                // {
+                //     throw new InvalidOperationException("Only formula cells have cached results");
+                // }
+                //
+                // return GetBaseCellType(false);
+                if(!cct.HasValue)
                 {
-                    throw new InvalidOperationException("Only formula cells have cached results");
+                    if(!IsFormulaCell)
+                    {
+                        throw new InvalidOperationException("Only formula cells have cached results");
+                    }
+                    cct = GetBaseCellType(false);
                 }
-
-                return GetBaseCellType(false);
+                return cct.Value;
             }
         }
 
